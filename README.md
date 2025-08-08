@@ -38,7 +38,7 @@ TAREA1/
 
 1. **Clona el repositorio:**
    ```sh
-   git clone <URL_DEL_REPOSITORIO>
+   git clone https://github.com/appkalorder/Quick-Jot
    cd TAREA1
    ```
 
