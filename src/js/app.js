@@ -3,6 +3,7 @@ let MAIN;
 let MODAL_POST;
 let BTN_UPLOAD_POST;
 let BTN_CLOSE_POST;
+let deferredPrompt;
 
 //FUNCIONES
 const showpostmodal = () => {
@@ -50,22 +51,25 @@ function renderNotes() {
   });
 }
 
-// Inicializar al cargar la página
-window.onload = renderNotes;
+// Evento para capturar el banner de instalación
+window.addEventListener("beforeinstallprompt", (event) => {
+    console.log("Evento por defecto anulado");
+    event.preventDefault();
+    deferredPrompt = event;
+});
 
-window.addEventListener("load", () => {
+// CUANDO SE CARGA EL DOM
+window.addEventListener("load", async () => {
     MAIN = document.querySelector("#main");
     MODAL_POST = document.querySelector("#modal-post-section");
 
-    // ✅ Apuntar correctamente al botón con el ícono "+"
     BTN_UPLOAD_POST = document.querySelector("#btn-upload-post");
     BTN_UPLOAD_POST.addEventListener("click", showpostmodal);
 
-    // ✅ Cerrar el modal al hacer clic en "Cancelar"
     BTN_CLOSE_POST = document.querySelector("#btn-post-cancel");
     BTN_CLOSE_POST.addEventListener("click", hidepostmodal);
 
-    // ✅ Asignar el evento al botón de guardar nota SOLO cuando el DOM está listo
+    // Evento para guardar la nota
     const BTN_POST_SUBMIT = document.getElementById('btn-post-submit');
     if (BTN_POST_SUBMIT) {
         BTN_POST_SUBMIT.onclick = (e) => {
@@ -84,10 +88,39 @@ window.addEventListener("load", () => {
         };
     }
 
+    renderNotes();
+
+    // Notificaciones y Service Worker
+    const permission = await Notification.requestPermission();
+
     if(navigator.serviceWorker) {
-        const res = navigator.serviceWorker.register("../../sw.js");
-        if (res) {
-            console.log("Service Worker registrado correctamente");
+        const res = await navigator.serviceWorker.register("../../sw.js");
+        console.log(res);
+        if (res && permission === "granted") { // Solo si el usuario aceptó
+            const ready = await navigator.serviceWorker.ready;
+            ready.showNotification("ESPE NOTES", {
+                body: "La aplicación se ha instalado correctamente",
+                icon: "../../src/img/icons/icon-144x144.png",
+                vibrate: [100, 50, 100],
+            });
         }
+    }
+
+    // Botón de instalación (debes tener un botón con id="banner-install" en tu HTML)
+    const installButton = document.querySelector("#banner-install");
+    if (installButton) {
+        installButton.addEventListener("click", () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('Usuario aceptó la instalación de la app');
+                    } else {
+                        console.log('Usuario rechazó la instalación de la app');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        });
     }
 });
